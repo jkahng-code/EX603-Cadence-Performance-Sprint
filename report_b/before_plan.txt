@@ -1,0 +1,30 @@
+Limit  (cost=51860.35..51860.40 rows=20 width=50) (actual time=365.105..365.167 rows=20.00 loops=1)
+  Buffers: shared hit=16000 read=7497
+  ->  Sort  (cost=51860.35..51897.86 rows=15001 width=50) (actual time=365.104..365.164 rows=20.00 loops=1)
+        Sort Key: (round(((sum(p.play_duration_seconds))::numeric / 60.0), 1)) DESC NULLS LAST, a.account_id
+        Sort Method: top-N heapsort  Memory: 27kB
+        Buffers: shared hit=16000 read=7497
+        ->  HashAggregate  (cost=51198.66..51461.18 rows=15001 width=50) (actual time=340.355..356.818 rows=41767.00 loops=1)
+              Group Key: a.account_id
+              Batches: 1  Memory Usage: 3353kB
+              Buffers: shared hit=15997 read=7497
+              ->  Gather  (cost=2632.27..51123.66 rows=15001 width=22) (actual time=39.309..284.197 rows=122930.00 loops=1)
+                    Workers Planned: 2
+                    Workers Launched: 2
+                    Buffers: shared hit=15997 read=7497
+                    ->  Hash Join  (cost=1632.27..48623.56 rows=6250 width=22) (actual time=36.911..284.701 rows=40976.67 loops=3)
+                          Hash Cond: (p.user_id = a.account_id)
+                          Buffers: shared hit=15997 read=7497
+                          ->  Parallel Seq Scan on plays p  (cost=0.00..46974.88 rows=6250 width=8) (actual time=0.256..219.923 rows=40976.67 loops=3)
+                                Filter: ((date(played_at) >= '2025-12-01'::date) AND (date(played_at) <= '2025-12-31'::date))
+                                Rows Removed by Filter: 959099
+                                Buffers: shared hit=14983 read=6990
+                          ->  Hash  (cost=1007.12..1007.12 rows=50012 width=18) (actual time=36.314..36.314 rows=50012.00 loops=3)
+                                Buckets: 65536  Batches: 1  Memory Usage: 2994kB
+                                Buffers: shared hit=1014 read=507
+                                ->  Seq Scan on accounts a  (cost=0.00..1007.12 rows=50012 width=18) (actual time=0.156..19.444 rows=50012.00 loops=3)
+                                      Buffers: shared hit=1014 read=507
+Planning:
+  Buffers: shared hit=78 read=10
+Planning Time: 4.188 ms
+Execution Time: 365.743 ms
